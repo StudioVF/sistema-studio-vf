@@ -2998,21 +2998,26 @@ function adicionarAoCarrinho(catKey,subgrupo,opcao){
   }else{
     var labelLower=opcao.label.toLowerCase();
     var subLower=subgrupo.toLowerCase();
-    // Extrair só o material/acabamento do subgrupo (ex: "Apergaminhado 180g")
-    var material=subgrupo.replace(/\d+\s*dobras?/gi,'').replace(/A[345][^—\/]*/gi,'').replace(/[—\/\-]+/g,' ').replace(/\d+x\d+\s*cm/gi,'').trim();
-    material=material.replace(/^\s+|\s+$/g,'').replace(/\s+/g,' ');
-    // Verificar se dobra e tamanho já estão no label
-    var temDobra=subLower.indexOf('dobra')>=0&&labelLower.indexOf('dobra')>=0;
-    var temTamanho=(subLower.indexOf('a4')>=0&&labelLower.indexOf('a4')>=0)||
-                   (subLower.indexOf('a5')>=0&&labelLower.indexOf('a5')>=0)||
-                   (subLower.indexOf('a3')>=0&&labelLower.indexOf('a3')>=0);
-    if(temDobra&&temTamanho){
-      // Label já tem as infos principais — adicionar só o material se existir
-      if(material&&material.length>2){
-        labelFinal=opcao.label+' - '+material;
-      }
+    if(labelLower.indexOf(subLower)>=0){
+      // O label já contém literalmente o nome do subgrupo — não duplica
+      labelFinal=opcao.label;
     }else{
-      labelFinal=opcao.label+' - '+subgrupo;
+      // Extrair só o material/acabamento do subgrupo (ex: "Apergaminhado 180g")
+      var material=subgrupo.replace(/\d+\s*dobras?/gi,'').replace(/A[345][^—\/]*/gi,'').replace(/[—\/\-]+/g,' ').replace(/\d+x\d+\s*cm/gi,'').trim();
+      material=material.replace(/^\s+|\s+$/g,'').replace(/\s+/g,' ');
+      // Verificar se dobra e tamanho já estão no label
+      var temDobra=subLower.indexOf('dobra')>=0&&labelLower.indexOf('dobra')>=0;
+      var temTamanho=(subLower.indexOf('a4')>=0&&labelLower.indexOf('a4')>=0)||
+                     (subLower.indexOf('a5')>=0&&labelLower.indexOf('a5')>=0)||
+                     (subLower.indexOf('a3')>=0&&labelLower.indexOf('a3')>=0);
+      if(temDobra&&temTamanho){
+        // Label já tem as infos principais — adicionar só o material se existir
+        if(material&&material.length>2){
+          labelFinal=opcao.label+' - '+material;
+        }
+      }else{
+        labelFinal=opcao.label+' - '+subgrupo;
+      }
     }
   }
   // Anexa extras ao label (ex: " - Cantos arredondados")
