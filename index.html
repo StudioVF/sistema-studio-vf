@@ -966,6 +966,10 @@ const COSTS_DEFAULT=[
 {cat:'Pastas',name:'Pasta com bolso — Verniz total',variation:'100 unidades',graficas:'Futura',cost:432},
 {cat:'Pastas',name:'Pasta com bolso — Verniz total',variation:'250 unidades',graficas:'Futura',cost:814},
 {cat:'Pastas',name:'Pasta com bolso — Verniz total',variation:'500 unidades',graficas:'Futura',cost:1405},
+{cat:'Pastas',name:'Pasta com bolso — Verniz localizado',variation:'25 unidades',graficas:'Printi',cost:279.37},
+{cat:'Pastas',name:'Pasta com bolso — Verniz localizado',variation:'50 unidades',graficas:'Printi',cost:459.08},
+{cat:'Pastas',name:'Pasta com bolso — Verniz localizado',variation:'100 unidades',graficas:'Printi',cost:732.41},
+{cat:'Pastas',name:'Pasta com bolso — Verniz localizado',variation:'250 unidades',graficas:'Printi',cost:1498.64},
 {cat:'Envelopes',name:'Envelope carta',variation:'50 unidades',graficas:'Printi',cost:174},
 {cat:'Envelopes',name:'Envelope carta',variation:'100 unidades',graficas:'Printi',cost:244},
 {cat:'Envelopes',name:'Envelope carta',variation:'250 unidades',graficas:'Printi',cost:381},
@@ -2478,7 +2482,7 @@ const TAB_ORC={
   pastaBolso:{
     nome:'Pasta com bolso',
     icone:'🗂️',
-    desc:'Verniz total ou Sem verniz',
+    desc:'Verniz total, Verniz localizado ou Sem verniz',
     subgrupos:[
       {nome:'Sem verniz',opcoes:[
         {qtd:25,preco:320,unid:'un',label:'25un Pasta com bolso - Sem verniz'},
@@ -2493,6 +2497,12 @@ const TAB_ORC={
         {qtd:100,preco:780,unid:'un',label:'100un Pasta com bolso - Verniz total'},
         {qtd:250,preco:1380,unid:'un',label:'250un Pasta com bolso - Verniz total'},
         {qtd:500,preco:2320,unid:'un',label:'500un Pasta com bolso - Verniz total'}
+      ]},
+      {nome:'Verniz localizado',opcoes:[
+        {qtd:25,preco:490,unid:'un',label:'25un Pasta com bolso - Verniz localizado'},
+        {qtd:50,preco:810,unid:'un',label:'50un Pasta com bolso - Verniz localizado'},
+        {qtd:100,preco:1260,unid:'un',label:'100un Pasta com bolso - Verniz localizado'},
+        {qtd:250,preco:2520,unid:'un',label:'250un Pasta com bolso - Verniz localizado'}
       ]}
     ]
   },
@@ -2992,6 +3002,10 @@ function adicionarAoCarrinho(catKey,subgrupo,opcao){
   }else{
     var labelLower=opcao.label.toLowerCase();
     var subLower=subgrupo.toLowerCase();
+    // Se o subgrupo já está contido no label, ou é apenas descritivo de quantidade, não adicionar
+    if(labelLower.indexOf(subLower)>=0||subLower==='valores por quantidade'){
+      labelFinal=opcao.label;
+    } else {
     // Extrair só o material/acabamento do subgrupo (ex: "Apergaminhado 180g")
     var material=subgrupo.replace(/\d+\s*dobras?/gi,'').replace(/A[345][^—\/]*/gi,'').replace(/[—\/\-]+/g,' ').replace(/\d+x\d+\s*cm/gi,'').trim();
     material=material.replace(/^\s+|\s+$/g,'').replace(/\s+/g,' ');
@@ -3008,6 +3022,7 @@ function adicionarAoCarrinho(catKey,subgrupo,opcao){
     }else{
       labelFinal=opcao.label+' - '+subgrupo;
     }
+    } // fecha else do indexOf
   }
   // Anexa extras ao label (ex: " - Cantos arredondados")
   if(extrasLabel)labelFinal+=extrasLabel;
