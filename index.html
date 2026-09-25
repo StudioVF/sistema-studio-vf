@@ -1024,24 +1024,37 @@ async function savO(){
 }
 
 async function loadOrders(){
+  var all=[];
   // Tentar carregar com sistema de chunks
   try{
     var meta=await fbGet('orders_meta');
     if(meta&&meta.chunks>0){
-      var all=[];
       for(var c=0;c<meta.chunks;c++){
         var chunk=await fbGet('orders_'+c);
         if(chunk)all=all.concat(chunk);
       }
       console.log('✓ Orders carregados: '+all.length+' pedidos ('+meta.chunks+' chunks)');
-      return all;
     }
   }catch(e){
     console.log('Chunks não encontrados, tentando documento único...');
+    var o=await fbGet('orders');
+    all=o||[];
   }
-  // Fallback: documento único (compatibilidade com dados antigos)
-  var o=await fbGet('orders');
-  return o||[];
+  // Migração: garantir que todos os pedidos têm dataCompra preenchida
+  // Se não tem dataCompra, usa data (data de entrega original) como data de compra
+  var migrou=false;
+  all.forEach(function(p){
+    if(!p.dataCompra&&p.data){
+      p.dataCompra=p.data;
+      migrou=true;
+    }
+  });
+  if(migrou){
+    console.log('✓ Migração de datas: dataCompra preenchida para pedidos antigos');
+    // Salvar a migração no Firebase em background (não bloqueia o carregamento)
+    setTimeout(function(){ savO(); },500);
+  }
+  return all;
 }
 async function savC(){await fbSet('costs',costs);}
 async function savB(){await fbSet('brindes',brindes);popBrd();}
@@ -1705,7 +1718,7 @@ function openMoPed(id,kanbanType){
   document.getElementById('mo-foot').innerHTML=footHtml;
   document.getElementById('mo-ped').classList.add('on');
 }
-async function salvarData(){var o=orders.find(function(x){return x.id===modalOrderId;});if(!o)return;o.data=document.getElementById('modal-data').value;await savO();alrt('✓ Data atualizada!','ok');}
+async function salvarData(){var o=orders.find(function(x){return x.id===modalOrderId;});if(!o)return;if(!o.dataCompra&&o.data)o.dataCompra=o.data;o.data=document.getElementById('modal-data').value;await savO();alrt('✓ Data atualizada!','ok');}
 async function salvarNomeCliente(){
   var o=orders.find(function(x){return x.id===modalOrderId;});if(!o)return;
   var novoNome=document.getElementById('modal-nome-cliente').value.trim();
@@ -1892,8 +1905,8 @@ function renderPeds(){
     var mq=!q||o.cliente.toLowerCase().indexOf(q)>=0||o.items.some(function(i){return i.name.toLowerCase().indexOf(q)>=0||(i.variation&&i.variation.toLowerCase().indexOf(q)>=0);});
     return mq&&(!ef||o.stage===ef)&&(!tf||o.tipo===tf);
   }).sort(function(a,b){
-    var da=a.dataCompra||a.data||'';
-    var db=b.dataCompra||b.data||'';
+    var da=a.dataCompra||'';
+    var db=b.dataCompra||'';
     if(!da&&!db)return 0;if(!da)return 1;if(!db)return -1;
     return da<db?1:da>db?-1:0;
   });
@@ -1930,6 +1943,8 @@ async function salvarDataCompra(id,novaData){
 async function salvarDataEntrega(id,novaData){
   var o=orders.find(function(x){return x.id===id;});
   if(!o)return;
+  // Garantir que dataCompra (data de venda) está preenchida antes de alterar data de entrega
+  if(!o.dataCompra&&o.data)o.dataCompra=o.data;
   o.data=novaData;
   await savO();
   alrt('✓ Data de entrega atualizada!','ok');
@@ -1946,7 +1961,7 @@ const GASTOS_FIXOS=[
 async function garantirGastosFixos(){
   // Apenas meses que já têm pedidos ou gastos manuais
   var meses=new Set();
-  orders.forEach(function(o){var d=o.dataCompra||o.data;if(d)meses.add(d.substring(0,7));});
+  orders.forEach(function(o){if(o.dataCompra)meses.add(o.dataCompra.substring(0,7));});
   gastos.filter(function(g){return !g.fixo;}).forEach(function(g){if(g.data)meses.add(g.data.substring(0,7));});
 
   // Sempre incluir o mês atual
@@ -1976,7 +1991,7 @@ async function garantirGastosFixos(){
 
   // Remover gastos fixos de meses sem pedidos nem gastos manuais (exceto mês atual)
   var gastosManuaisMeses=new Set();
-  orders.forEach(function(o){var d=o.dataCompra||o.data;if(d)gastosManuaisMeses.add(d.substring(0,7));});
+  orders.forEach(function(o){if(o.dataCompra)gastosManuaisMeses.add(o.dataCompra.substring(0,7));});
   gastos.filter(function(g){return !g.fixo;}).forEach(function(g){if(g.data)gastosManuaisMeses.add(g.data.substring(0,7));});
   gastosManuaisMeses.add(mesAtual);
 
@@ -2005,7 +2020,7 @@ async function delGasto(id){if(!confirm('Excluir este gasto?'))return;gastos=gas
 function gastoColor(cat){var map={'Aluguel':'#E8D5F5','Imposto':'#FECACA','Funcionárias':'#DBEAFE','Anúncios':'#FEF3C7','Gráfica':'#D1FAE5','Software':'#E0E7FF','Equipamento':'#F3F4F6','Outros':'#F3F4F6'};var colorMap={'Aluguel':'#6B21A8','Imposto':'#991B1B','Funcionárias':'#1E40AF','Anúncios':'#92400E','Gráfica':'#065F46','Software':'#3730A3','Equipamento':'#374151','Outros':'#6B7280'};return {bg:map[cat]||'#F3F4F6',color:colorMap[cat]||'#6B7280'};}
 function renderFin(){
   var meses=new Set();
-  orders.forEach(function(x){var d=x.dataCompra||x.data;if(d)meses.add(d.substring(0,7));});
+  orders.forEach(function(x){if(x.dataCompra)meses.add(x.dataCompra.substring(0,7));});
   gastos.forEach(function(x){if(x.data)meses.add(x.data.substring(0,7));});
   var selMes=document.getElementById('g-filtro-mes'),mesSel=selMes.value;
   selMes.innerHTML='<option value="">Todos os meses</option>';
@@ -2023,9 +2038,9 @@ function renderFin(){
     tr.innerHTML='<td><span class="bdg" style="background:'+clr.bg+';color:'+clr.color+'">'+g.cat+'</span></td><td>'+g.desc+fixoTag+'</td><td>'+dt(g.data)+'</td><td style="color:#C0392B;font-weight:500">− R$ '+g.val.toFixed(2)+'</td><td>'+(g.fixo?'<span style="font-size:11px;color:#aaa">automático</span>':'<button class="btn s d" onclick="delGasto(\''+g.id+'\')">✕</button>')+'</td>';tbG.appendChild(tr);});}
   // Pedidos
   var tb=document.getElementById('tb-fin');var tv=0,tc=0;tb.innerHTML='';
-  var of2=orders.filter(function(o){var d=o.dataCompra||o.data;var okM=!filtroMes||(d&&d.indexOf(filtroMes)===0);var okT=!filtroTipo||o.tipo===filtroTipo;return okM&&okT;}).sort(function(a,b){var da=a.dataCompra||a.data||'';var db=b.dataCompra||b.data||'';if(!da&&!db)return 0;if(!da)return 1;if(!db)return -1;return da<db?1:da>db?-1:0;});
+  var of2=orders.filter(function(o){var d=o.dataCompra;var okM=!filtroMes||(d&&d.indexOf(filtroMes)===0);var okT=!filtroTipo||o.tipo===filtroTipo;return okM&&okT;}).sort(function(a,b){var da=a.dataCompra||'';var db=b.dataCompra||'';if(!da&&!db)return 0;if(!da)return 1;if(!db)return -1;return da<db?1:da>db?-1:0;});
   of2.forEach(function(o){tv+=o.vt;tc+=o.custo;var lc=o.vt-o.custo;var tr=document.createElement('tr');
-    var dataAtual=o.dataCompra||o.data||'';
+    var dataAtual=o.dataCompra||'';
     tr.innerHTML='<td><strong style="font-weight:500;color:var(--pl)">'+o.cliente+'</strong></td>'
       +'<td><input type="date" value="'+dataAtual+'" style="font-family:inherit;font-size:12px;border:.5px solid rgba(138,158,123,.28);border-radius:6px;padding:3px 6px;background:#fff;color:#333;cursor:pointer" onchange="salvarDataCompra(\''+o.id+'\',this.value)"></td>'
       +'<td>'+tl(o.tipo)+'</td>'
