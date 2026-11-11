@@ -1955,7 +1955,8 @@ const GASTOS_FIXOS=[
   {desc:'Internet',cat:'Software',val:100},
   {desc:'BotConversa',cat:'Software',val:199},
   {desc:'Illustrator',cat:'Software',val:135},
-  {desc:'Internet celular',cat:'Software',val:55}
+  {desc:'Internet celular',cat:'Software',val:55},
+  {desc:'Contabilidade',cat:'Serviços',val:296,a_partir:'2026-12'}
 ];
 
 async function garantirGastosFixos(){
@@ -1969,11 +1970,22 @@ async function garantirGastosFixos(){
   var mesAtual=hoje.getFullYear()+'-'+String(hoje.getMonth()+1).padStart(2,'0');
   meses.add(mesAtual);
 
-  var alterou=false;
+  // Limpar gastos fixos lançados indevidamente antes do mês a_partir
+  var antesDeRemover=gastos.length;
+  gastos=gastos.filter(function(g){
+    if(!g.fixo)return true;
+    var gf=GASTOS_FIXOS.find(function(x){return x.desc===g.desc;});
+    if(gf&&gf.a_partir&&g.data&&g.data.substring(0,7)<gf.a_partir)return false;
+    return true;
+  });
+  var alterou=gastos.length!==antesDeRemover;
+
   meses.forEach(function(mes){
     GASTOS_FIXOS.forEach(function(gf){
+      // Respeitar mês mínimo de início (campo a_partir)
+      if(gf.a_partir&&mes<gf.a_partir)return;
       var jaExiste=gastos.some(function(g){
-        return g.data&&g.data.startsWith(mes)&&g.desc===gf.desc&&g.val===gf.val&&g.fixo===true;
+        return g.data&&g.data.startsWith(mes)&&g.desc===gf.desc&&g.fixo===true;
       });
       if(!jaExiste){
         gastos.push({
@@ -2556,19 +2568,19 @@ const TAB_ORC={
         {qtd:250,preco:420,unid:'un',label:'250un Cartão 1 dobra A5'}
       ]},
       {nome:'1 dobra — A4 / 21x10cm — Aperg. 180g',opcoes:[
-        {qtd:50,preco:290,unid:'un',label:'50un Cartão 1 dobra A4'},
-        {qtd:100,preco:450,unid:'un',label:'100un Cartão 1 dobra A4'},
+        {qtd:50,preco:300,unid:'un',label:'50un Cartão 1 dobra A4'},
+        {qtd:100,preco:490,unid:'un',label:'100un Cartão 1 dobra A4'},
         {qtd:250,preco:890,unid:'un',label:'250un Cartão 1 dobra A4'}
       ]},
       {nome:'2 dobras — A4 / 21x10cm — Aperg. 180g',opcoes:[
-        {qtd:50,preco:290,unid:'un',label:'50un Cartão 2 dobras A4'},
-        {qtd:100,preco:450,unid:'un',label:'100un Cartão 2 dobras A4'},
+        {qtd:50,preco:300,unid:'un',label:'50un Cartão 2 dobras A4'},
+        {qtd:100,preco:490,unid:'un',label:'100un Cartão 2 dobras A4'},
         {qtd:250,preco:890,unid:'un',label:'250un Cartão 2 dobras A4'}
       ]},
       {nome:'2 dobras — A3 / 21x14cm — Aperg. 180g',opcoes:[
-        {qtd:25,preco:290,unid:'un',label:'25un Cartão 2 dobras A3'},
-        {qtd:50,preco:390,unid:'un',label:'50un Cartão 2 dobras A3'},
-        {qtd:100,preco:660,unid:'un',label:'100un Cartão 2 dobras A3'}
+        {qtd:25,preco:410,unid:'un',label:'25un Cartão 2 dobras A3'},
+        {qtd:50,preco:590,unid:'un',label:'50un Cartão 2 dobras A3'},
+        {qtd:100,preco:910,unid:'un',label:'100un Cartão 2 dobras A3'}
       ]}
     ]
   },
@@ -2619,6 +2631,17 @@ const TAB_ORC={
         {qtd:100,preco:180,unid:'un',label:'100un Panfleto frente e verso'},
         {qtd:250,preco:280,unid:'un',label:'250un Panfleto frente e verso'},
         {qtd:1000,preco:460,unid:'un',label:'1000un Panfleto frente e verso'}
+      ]}
+    ]
+  },
+  agenda:{
+    nome:'Agenda 2027',
+    icone:'📅',
+    desc:'Personalizada com logotipo',
+    subgrupos:[
+      {nome:'Agenda 2027 — Personalizada com Logotipo',opcoes:[
+        {qtd:1,preco:134.90,unid:'un',label:'Agenda 2027 — 1 dia por página — Personalizada com Logotipo'},
+        {qtd:1,preco:99.90,unid:'un',label:'Agenda 2027 — 2 dias por página — Personalizada com Logotipo'}
       ]}
     ]
   },
