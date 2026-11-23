@@ -394,7 +394,7 @@ textarea{resize:vertical;min-height:340px;width:100%}
       </button>
       <button class="user-btn" onclick="selecionarUser('sabrina')">
         <div class="uavt" style="background:#E0F0FF;color:#1E6B9E">S</div>
-        <div class="uinfo"><div class="uname">Sabrina</div><div class="urole">Atendimento</div></div>
+        <div class="uinfo"><div class="uname">Sabrina</div><div class="urole">Atendimento · Pedidos</div></div>
       </button>
       <button class="user-btn" onclick="selecionarUser('aline')">
         <div class="uavt" style="background:#FCE7F3;color:#9D174D">A</div>
@@ -1134,7 +1134,7 @@ function selecionarUser(uid){
   document.getElementById('senha-nome').textContent=u.nome;
   var roleText='Proprietário(a) · Acesso total';
   if(u.role==='emily')roleText='Produção e pedidos';
-  else if(u.role==='sabrina')roleText='Atendimento';
+  else if(u.role==='sabrina')roleText='Atendimento · Pedidos';
   else if(u.role==='vendedora')roleText='Vendedora · Orçamentos';
   document.getElementById('senha-role').textContent=roleText;
   document.getElementById('senha-input').value='';
@@ -1184,7 +1184,7 @@ function buildNav(){
   var sabrina=isSabrina();
   var pages=[
     {id:'orcamento',label:'Orçamento ✦',show:podeOrcar()||sabrina},
-    {id:'novo',label:'Novo pedido',show:!vend&&!sabrina},
+    {id:'novo',label:'Novo pedido',show:!vend},
     {id:'kanban-pp',label:'Produção Papelaria',show:!vend},
     {id:'kanban-iv',label:'Produção Id. Visual',show:isAdmin()||sabrina},
     {id:'kanban-site',label:'Produção Sites',show:isAdmin()||sabrina},
@@ -1616,14 +1616,14 @@ function makeCard(o,kanbanType){
 function openMoPed(id,kanbanType){
   var o=orders.find(function(x){return x.id===id;});if(!o)return;
   modalOrderId=id;modalKanbanType=kanbanType;
-  var ia=isAdmin();document.getElementById('mo-tit').textContent=o.cliente;
+  var ia=isAdmin();var isSab=isSabrina();document.getElementById('mo-tit').textContent=o.cliente;
   var done=o.items.filter(function(i){return i.checked;}).length,tot=o.items.length,pct=tot>0?Math.round(done/tot*100):0;
   var lc=o.vt-o.custo;var html='';
   // Etiqueta do pacote IV em destaque
   if(o.tipo==='iv'&&o.pacote){
     html+='<div style="margin-bottom:12px">'+pacTag(o.pacote,true)+'</div>';
   }
-  if(ia){
+  if(ia||isSab){
     html+='<div class="tots" style="margin-bottom:12px"><div class="tc"><div class="l">Valor total</div><div class="v pv">R$ '+o.vt.toFixed(2)+'</div></div><div class="tc"><div class="l">Custo</div><div class="v rv">R$ '+o.custo.toFixed(2)+'</div></div><div class="tc"><div class="l">Lucro</div><div class="v gv">R$ '+lc.toFixed(2)+'</div></div></div>';
     if(o.tipo==='iv'&&o.valorBase)html+='<div style="font-size:13px;color:#888;margin-bottom:8px">Base: R$ '+o.valorBase.toFixed(2)+(o.adic>0?' + Ad: R$ '+o.adic.toFixed(2):'') +' · '+o.pgto+'</div>';
     else html+='<div style="font-size:13px;color:#888;margin-bottom:8px">'+o.pgto+(o.obs?' · '+o.obs:'')+'</div>';
@@ -1652,7 +1652,7 @@ function openMoPed(id,kanbanType){
   html+='<div class="stl">Itens do pedido</div><div class="pb"><div class="pf" style="width:'+pct+'%"></div></div><div style="font-size:12px;color:#888;margin-bottom:8px">'+done+'/'+tot+' itens · '+pct+'%</div>';
   o.items.forEach(function(it,idx){
     var display=it.variation?'<strong style="font-weight:600;color:var(--pl)">'+it.name+'</strong> <span style="color:#777">— '+it.variation+'</span>':'<strong style="font-weight:600;color:var(--pl)">'+it.name+'</strong>';
-    html+='<div class="ci '+(it.checked?'dn':'')+'"><input type="checkbox" '+(it.checked?'checked':'')+' onchange="chkItem('+idx+',this.checked,\''+kanbanType+'\')"><div class="ct" style="flex:1;font-size:14px">'+display+(ia&&it.price>0?'<span style="color:var(--m)"> · R$ '+it.price.toFixed(2)+'</span>':'')+(ia&&it.graficas&&it.graficas!=='—'?'<span style="font-size:12px;color:#999"> · '+it.graficas+'</span>':'')+'</div></div>';
+    html+='<div class="ci '+(it.checked?'dn':'')+'"><input type="checkbox" '+(it.checked?'checked':'')+' onchange="chkItem('+idx+',this.checked,\''+kanbanType+'\')"><div class="ct" style="flex:1;font-size:14px">'+display+((ia||isSab)&&it.price>0?'<span style="color:var(--m)"> · R$ '+it.price.toFixed(2)+'</span>':'')+((ia||isSab)&&it.graficas&&it.graficas!=='—'?'<span style="font-size:12px;color:#999"> · '+it.graficas+'</span>':'')+'</div></div>';
   });
   // Editar itens
   html+='<div class="stl" style="display:flex;align-items:center;justify-content:space-between"><span>Editar itens</span><button class="btn s" onclick="addItemModal(\''+kanbanType+'\')">+ Item</button></div>';
