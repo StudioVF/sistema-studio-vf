@@ -1651,7 +1651,7 @@ function openMoPed(id,kanbanType){
     html+='<div style="font-size:13px;color:#888;margin-bottom:12px">'+tl(o.tipo)+'</div>';
   }
   // Data de entrega
-  html+='<div class="stl">Data de entrega</div><div style="display:flex;gap:8px;align-items:center;margin-bottom:4px;flex-wrap:wrap"><input type="date" id="modal-data" value="'+(o.data||'')+'" style="font-family:inherit;font-size:14px;border:.5px solid rgba(138,158,123,.32);border-radius:8px;padding:8px 10px;background:#fff;color:#333;flex:1;min-width:140px"><button class="btn s p" onclick="salvarData()">Salvar data</button></div>';
+  html+='<div class="stl">Data de entrega</div><div style="display:flex;gap:8px;align-items:center;margin-bottom:4px;flex-wrap:wrap"><input type="date" id="modal-data" onchange="salvarData()" value="'+(o.data||'')+'" style="font-family:inherit;font-size:14px;border:.5px solid rgba(138,158,123,.32);border-radius:8px;padding:8px 10px;background:#fff;color:#333;flex:1;min-width:140px"><button class="btn s p" onclick="salvarData()">Salvar data</button></div>';
   // Designer
   if(o.tipo==='iv'){
     var designers=[{key:'yses',label:'Yses'},{key:'tatiana',label:'Tatiana'},{key:'day',label:'Day'},{key:'juliana',label:'Juliana'},{key:'priscila',label:'Priscila'},{key:'',label:'Nenhuma'}];
@@ -1738,7 +1738,7 @@ function openMoPed(id,kanbanType){
   document.getElementById('mo-foot').innerHTML=footHtml;
   document.getElementById('mo-ped').classList.add('on');
 }
-async function salvarData(){var o=orders.find(function(x){return x.id===modalOrderId;});if(!o)return;if(!o.dataCompra&&o.data)o.dataCompra=o.data;o.data=document.getElementById('modal-data').value;await savO();alrt('✓ Data atualizada!','ok');}
+async function salvarData(){var o=orders.find(function(x){return x.id===modalOrderId;});if(!o)return;if(!o.dataCompra&&o.data)o.dataCompra=o.data;o.data=document.getElementById('modal-data').value;await savO();alrt('✓ Data atualizada!','ok');refreshKanban();renderPeds();}
 async function salvarNomeCliente(){
   var o=orders.find(function(x){return x.id===modalOrderId;});if(!o)return;
   var novoNome=document.getElementById('modal-nome-cliente').value.trim();
@@ -1750,7 +1750,7 @@ async function salvarNomeCliente(){
   var edNome=document.getElementById('ed-nome');
   if(edNome)edNome.value=novoNome;
   await savO();alrt('✓ Nome atualizado!','ok');
-  document.getElementById('mo-tit').textContent=novoNome;
+  document.getElementById('mo-tit').textContent=novoNome;refreshKanban();
   refreshKanban();
 }
 async function salvarEndereco(){
